@@ -188,7 +188,8 @@ private struct LoginFooter: View {
                     .accessibilityHidden(true)
                 Toggle("Launch at login", isOn: Binding(
                     get: { status == .enabled },
-                    set: update
+                    // A closure literal, not `update`: Xcode 26.6's compiler crashes on the method-reference thunk.
+                    set: { enabled in update(enabled) }
                 ))
                 .toggleStyle(.switch)
                 .controlSize(.small)
