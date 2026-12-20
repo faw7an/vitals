@@ -8,6 +8,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     ))
     private lazy var panel = PanelController(store: store)
     private let notifier = HeatNotifier()
+    private var statusItem: StatusItemController?
+    private var appliedDockIcon: Bool?
+    private var dockIconObservation: NSKeyValueObservation?
     private var quitTimeout: Timer?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -24,7 +27,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         store.onDockChange = { [weak self, weak view, weak tile] reading in
             view?.update(reading)
             tile?.display()
+            self?.statusItem?.update(reading)
             self?.notifier.handle(reading)
+        }
+        panel.statusAnchor = { [weak self] in self?.statusItem?.screenFrame }
+        applyPresentationMode()
+        // KVO sees the in-app switch and writes from outside the app (`defaults write`) alike.
+        dockIconObservation = UserDefaults.standard.observe(\.showInDock, options: [.new]) { [weak self] _, _ in
+            Task { @MainActor in self?.applyPresentationMode() }
         }
 
         let workspace = NSWorkspace.shared.notificationCenter
@@ -116,6 +126,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc private func togglePanel() { panel.toggle() }
+
+    /// Dock icon (and Cmd+Tab entry) or menu-bar icon, following the "Dock icon" setting.
+    private func applyPresentationMode() {
+        let dockIcon = PresentationMode.showsDockIcon
+        guard dockIcon != appliedDockIcon else { return }
+        appliedDockIcon = dockIcon
+        if dockIcon {
+            statusItem = nil
+            NSApp.setActivationPolicy(.regular)
+            NSApp.dockTile.display()
+        } else {
+            NSApp.setActivationPolicy(.accessory)
+            let controller = StatusItemController(
+                toggle: { [weak self] in self?.panel.toggle() },
+                showInDock: { UserDefaults.standard.set(true, forKey: PresentationMode.defaultsKey) },
+                quit: { NSApp.terminate(nil) }
+            )
+            controller.update(store.dock)
+            statusItem = controller
+        }
+    }
 
     @objc private func sendTestHeatAlert() { notifier.sendTest() }
 }

@@ -179,13 +179,11 @@ private struct LoginFooter: View {
     @State private var status = SMAppService.mainApp.status
     @State private var failure: String?
     @AppStorage(HeatNotifier.defaultsKey) private var heatAlerts = true
+    @AppStorage(PresentationMode.defaultsKey) private var showInDock = true
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 14) {
-                Image(systemName: "power")
-                    .foregroundStyle(.secondary)
-                    .accessibilityHidden(true)
                 Toggle("Launch at login", isOn: Binding(
                     get: { status == .enabled },
                     // A closure literal, not `update`: Xcode 26.6's compiler crashes on the method-reference thunk.
@@ -193,12 +191,13 @@ private struct LoginFooter: View {
                 ))
                 .toggleStyle(.switch)
                 .controlSize(.small)
-                Image(systemName: "bell")
-                    .foregroundStyle(.secondary)
-                    .accessibilityHidden(true)
                 Toggle("Heat alerts", isOn: $heatAlerts)
                     .toggleStyle(.switch)
                     .controlSize(.small)
+                Toggle("Dock icon", isOn: $showInDock)
+                    .toggleStyle(.switch)
+                    .controlSize(.small)
+                    .help("Off: Vitals leaves the Dock and the Cmd+Tab switcher and lives in the menu bar")
             }
             if status == .requiresApproval {
                 Button("Open Login Items Settings", action: SMAppService.openSystemSettingsLoginItems)

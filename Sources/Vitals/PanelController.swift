@@ -24,6 +24,8 @@ final class PanelController: NSObject, NSWindowDelegate {
     private var previousApp: NSRunningApplication?
     private var focusTarget: NSRunningApplication?
     private var hitBounds: CGRect?
+    /// Set while Vitals lives in the menu bar: the icon's screen frame. The panel then hangs below it.
+    var statusAnchor: (() -> CGRect?)?
 
     init(store: VitalsStore) {
         self.store = store
@@ -99,13 +101,17 @@ final class PanelController: NSObject, NSWindowDelegate {
     }
 
     private func show() {
-        let cursor = NSEvent.mouseLocation
+        let anchorFrame = statusAnchor?()
+        let cursor = anchorFrame.map { CGPoint(x: $0.midX, y: $0.midY) } ?? NSEvent.mouseLocation
         guard let screen = NSScreen.screens.first(where: { $0.frame.contains(cursor) }) ?? NSScreen.main
         else { return }
 
         let dock = UserDefaults.standard.persistentDomain(forName: "com.apple.dock")?["orientation"] as? String
-        let position = PanelPlacement.resolve(cursor: cursor, screen: screen.frame, visible: screen.visibleFrame,
-                                              dockOrientation: dock, size: CGSize(width: PanelView.width, height: PanelView.height))
+        let size = CGSize(width: PanelView.width, height: PanelView.height)
+        let position = anchorFrame != nil
+            ? PanelPlacement.resolveBelow(anchorX: cursor.x, visible: screen.visibleFrame, size: size)
+            : PanelPlacement.resolve(cursor: cursor, screen: screen.frame, visible: screen.visibleFrame,
+                                     dockOrientation: dock, size: size)
         recordActivation(NSWorkspace.shared.frontmostApplication)
         focusTarget = previousApp
         presentation.selected = nil
@@ -143,7 +149,9 @@ final class PanelController: NSObject, NSWindowDelegate {
         container.addSubview(view)
         self.panel = panel
         motionLayer = view.layer
-        motionAnchor = CGPoint(x: min(max(cursor.x - position.minX, 0), position.width), y: 12)
+        // From the Dock the panel grows up out of its bottom edge; from the menu bar, down out of its top edge.
+        motionAnchor = CGPoint(x: min(max(cursor.x - position.minX, 0), position.width),
+                               y: anchorFrame != nil ? position.height - 12 : 12)
         opening = true
         store.setPanelOpen(true, sampleImmediately: false)
         panel.contentView = container
@@ -253,6 +261,11 @@ final class PanelController: NSObject, NSWindowDelegate {
     }
 
     private func outsideClick(at location: CGPoint) {
+        // A click on our own menu-bar icon is a toggle; let that action handle it.
+        if let icon = statusAnchor?(), icon.insetBy(dx: -4, dy: -4).contains(location) {
+            dismissAfterFocusChange()
+            return
+        }
         let dock = UserDefaults.standard.persistentDomain(forName: "com.apple.dock")?["orientation"] as? String
         if let screen = NSScreen.screens.first(where: { $0.frame.contains(location) }),
            PanelPlacement.isNearDock(location, screen: screen.frame, visible: screen.visibleFrame, dockOrientation: dock) {
@@ -333,6 +346,15 @@ enum PanelPlacement {
         let dx = max(bounds.minX + radius - point.x, point.x - bounds.maxX + radius, 0)
         let dy = max(bounds.minY + radius - point.y, point.y - bounds.maxY + radius, 0)
         return dx * dx + dy * dy <= radius * radius
+    }
+
+    /// Panel hanging under a menu-bar icon: centred on it, clamped to the screen, touching the menu bar.
+    static func resolveBelow(anchorX: CGFloat, visible: CGRect, size: CGSize) -> CGRect {
+        let width = min(size.width, visible.width)
+        let height = min(size.height, visible.height)
+        let x = min(max(anchorX - width / 2, visible.minX), visible.maxX - width)
+        // The glass sits at the window's top edge; leave a small gap under the menu bar.
+        return CGRect(x: x, y: visible.maxY - height - 6, width: width, height: height)
     }
 
     static func resolve(cursor: CGPoint, screen: CGRect, visible: CGRect,

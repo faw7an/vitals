@@ -59,4 +59,14 @@ struct PanelPlacementTests {
                                              visible: constrained, dockOrientation: "bottom", size: size)
         #expect(clamped == constrained)
     }
+
+    @Test func hangsUnderAMenuBarIconAndClampsToTheScreen() {
+        let visible = CGRect(x: 0, y: 0, width: 1440, height: 875)
+        let middle = PanelPlacement.resolveBelow(anchorX: 1000, visible: visible, size: size)
+        #expect(middle.midX == 1000)
+        #expect(middle.maxY <= visible.maxY, "never under the menu bar")
+        #expect(visible.maxY - middle.maxY < 12, "close to the menu bar")
+        #expect(PanelPlacement.resolveBelow(anchorX: 1435, visible: visible, size: size).maxX == visible.maxX)
+        #expect(PanelPlacement.resolveBelow(anchorX: 3, visible: visible, size: size).minX == visible.minX)
+    }
 }

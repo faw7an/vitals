@@ -40,6 +40,7 @@ Intel Macs are not supported.
 
 | | |
 |---|---|
+| **Menu-bar mode** | Don't want Vitals in the Cmd+Tab switcher? Turn off **Dock icon** in the panel footer. The Dock icon and the Cmd+Tab entry go away together (macOS ties them to each other) and Vitals moves to a menu-bar icon showing the temperature. Right-click it for Quit. |
 | **Dock tile** | Live battery temperature on the icon. It turns amber at 40 °C and red at 45 °C (1 °C hysteresis so it doesn't flicker). |
 | **Heat alerts** | A notification when the Mac gets warm or hot: once per level, never more than every 30 minutes. Switch it off in the panel footer. |
 | **Battery** | Temperature, real *Maximum Capacity* health (the same number as System Settings), cycle count, charge and power state, and a 30-day wear trend. |
