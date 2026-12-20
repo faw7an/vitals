@@ -4,7 +4,7 @@ import Testing
 @testable import Vitals
 
 @MainActor
-@Suite(.serialized)
+@Suite(.serialized, .disabled(if: ProcessInfo.processInfo.environment["CI"] != nil, "Measures real window animation; needs a display compositor"))
 struct PanelMotionTests {
     private struct Sample {
         let time: TimeInterval

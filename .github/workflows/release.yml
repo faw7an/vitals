@@ -1,8 +1,9 @@
 name: Test, release and publish to Homebrew
 
+# `dev` pushes only build and test. Fast-forward `dev` into `main` to cut a release.
 on:
   push:
-    branches: [main]
+    branches: [main, dev]
     # Docs-only pushes do not produce a release.
     paths-ignore: ['**.md', 'docs/**', 'LICENSE', '.gitignore']
   pull_request:
