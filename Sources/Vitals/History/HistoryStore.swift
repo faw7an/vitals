@@ -200,9 +200,17 @@ struct HistorySeries: Equatable, Sendable {
             let middle = (low + high) / 2
             if points[middle].date < date { low = middle + 1 } else { high = middle }
         }
-        return [low - 1, low].compactMap { points.indices.contains($0) ? points[$0] : nil }
-            .min { abs($0.date.timeIntervalSince(date)) < abs($1.date.timeIntervalSince(date)) }
-            .flatMap { abs($0.date.timeIntervalSince(date)) <= Self.gap / 2 ? $0 : nil }
+        // Written step by step: older Swift toolchains cannot type-check the chained version in time.
+        var best: Point?
+        var bestDistance = TimeInterval.infinity
+        for index in [low - 1, low] where points.indices.contains(index) {
+            let distance = abs(points[index].date.timeIntervalSince(date))
+            if distance < bestDistance {
+                best = points[index]
+                bestDistance = distance
+            }
+        }
+        return bestDistance <= Self.gap / 2 ? best : nil
     }
 
     private static func stats(_ values: [Double]) -> Statistics? {
