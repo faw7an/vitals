@@ -47,3 +47,16 @@ Manual, report each as pass / fail / not exercised:
 - R11: screenshots of the Battery graph with the old and new scale; show the user if unsure.
 - R13: quit while the app is mid-sample: exits within ~3s.
 - Closed idle CPU ~0%.
+
+## Git & Remote State
+- **Workflow (user decision):** all work happens on `dev`. When a piece of work is complete and verified, fast-forward `main` to `dev`; that push is what cuts a release. Never commit directly to `main`.
+- **Remote:** `origin` = https://github.com/faw7an/vitals (public). Branches: `dev` (tracks `origin/dev`, current), `main` (tracks `origin/main`).
+- **Last release:** `v1.0.5` (GitHub release + Homebrew cask `faw7an/tap/vitals`, assets re-hosted in `faw7an/homebrew-tap` release `brew-vitals-1.0.5`).
+- **Latest commit:** see `git log --oneline -3` (the commit that introduced this section is the newest on `dev`). Uncommitted/staged: none at the time of writing.
+- **Next steps for an executor:**
+  1. `git switch dev && git pull --ff-only`
+  2. Work, then `swift build && swift test`; commit; `git push origin dev` (CI builds and tests, no release).
+  3. To release: `git switch main && git merge --ff-only dev && git push origin main && git switch dev`. Docs-only pushes (`**.md`, `docs/**`) do not release.
+- **One manual step still open:** the repo secret `HOMEBREW_TAP_GITHUB_TOKEN` (fine-grained PAT, Contents read/write on `faw7an/homebrew-tap`) is **not set** on `faw7an/vitals`, so the `homebrew` job skips and the cask is not updated automatically. The user sets it with `gh secret set HOMEBREW_TAP_GITHUB_TOKEN -R faw7an/vitals`. Until then, after each release update the tap by hand with `scripts/update_cask.py` in the tap repo (see the cask bootstrap in the tap's git history).
+- **CI notes:** runner `macos-26` has Xcode 26.6 / Swift 6.3.3, older than the local Xcode 27, so write code that older toolchains accept (it rejected a chained `compactMap/min/flatMap` expression and crashed on a method-reference thunk). `PanelMotionTests` is skipped when `CI` is set (needs a real display).
+- **Open request from the user, not done:** hide Vitals from the Cmd+Tab app switcher. Not possible while it keeps a Dock tile (see the report); needs the user's decision on a menu-bar mode.

@@ -156,6 +156,13 @@ swift test            # unit tests (a few open real windows, so run inside a log
 
 ## Releases
 
+Day-to-day work happens on `dev` (pushes there build and test, but never release). To ship, fast-forward
+`main` to `dev`:
+
+```sh
+git switch main && git merge --ff-only dev && git push origin main && git switch dev
+```
+
 Every push to `main` that changes code runs [the release workflow](.github/workflows/release.yml):
 
 1. Runs the tests on a macOS 26 runner.
