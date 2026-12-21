@@ -23,7 +23,8 @@ struct VitalsSample: Sendable {
 }
 
 protocol VitalsSampling: Sendable {
-    func read(resetSensors: Bool) async -> VitalsSample
+    /// `detailed` is true while the panel is open: only then are the full sensor list and fresh storage needed.
+    func read(resetSensors: Bool, detailed: Bool) async -> VitalsSample
 }
 
 private actor VitalsSampler: VitalsSampling {
@@ -42,6 +43,18 @@ private actor VitalsSampler: VitalsSampling {
 
     deinit { mach_port_deallocate(mach_task_self_, host) }
 
+    // Free space moves slowly and the volume query costs ~5 ms, so it is re-read at most twice a minute.
+    private var storage: StorageSnapshot?
+    private var storageReadAt: ContinuousClock.Instant?
+
+    private func cachedStorage() -> StorageSnapshot? {
+        let now = ContinuousClock.now
+        if let storageReadAt, now - storageReadAt < .seconds(30) { return storage }
+        storage = StorageSensor.read()
+        storageReadAt = now
+        return storage
+    }
+
     private func refreshHealth(cycles: Int?) {
         let now = ContinuousClock.now
         let due = healthCheckedAt.map { now - $0 >= Self.healthRefresh } ?? true
@@ -56,14 +69,14 @@ private actor VitalsSampler: VitalsSampling {
         }
     }
 
-    func read(resetSensors: Bool) -> VitalsSample {
+    func read(resetSensors: Bool, detailed: Bool) -> VitalsSample {
         if resetSensors { cpu.reset() }
         if resetSensors { hid?.rediscover() }
         if healthCheckedAt == nil { refreshHealth(cycles: nil) }
 
         let sampledAt = Date.now
         let cpuLoad = cpu.read(host: host)
-        let temperatures = hid?.read(needCPU: true, needFallback: true, includeAll: true)
+        let temperatures = hid?.read(needCPU: true, needFallback: true, includeAll: detailed)
         let battery = battery.read(hidTemperature: temperatures?.battery?.celsius, reportedHealth: reportedHealth)
         // A changed cycle count means the capacity figure may have moved; refresh it for the next sample.
         refreshHealth(cycles: battery?.cycles)
@@ -84,7 +97,7 @@ private actor VitalsSampler: VitalsSampling {
             cores: cores, sensors: TemperatureGroup.make(from: temperatures?.all ?? [])
         )
         let memory = MemorySensor.read(host: host)
-        let storage = StorageSensor.read()
+        let storage = cachedStorage()
 
         return VitalsSample(snapshot: VitalsSnapshot(dock: dock, battery: battery, cpu: details, memory: memory,
                                                       thermal: thermal, storage: storage), date: sampledAt)
@@ -215,7 +228,7 @@ final class VitalsStore {
         shouldPrimeCPU = false
 
         samplingTask = Task { [weak self, sampler] in
-            let sample = await sampler.read(resetSensors: reset)
+            let sample = await sampler.read(resetSensors: reset, detailed: includeDetails)
             guard let self else { return }
             let snapshot = sample.snapshot
             if ticket == generation, snapshot != current {

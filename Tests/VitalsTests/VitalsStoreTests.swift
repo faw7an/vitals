@@ -5,15 +5,16 @@ import Testing
 private actor ControlledSampler: VitalsSampling {
     struct Request: Equatable {
         let resetSensors: Bool
+        var detailed = false
     }
 
     private(set) var requests: [Request] = []
     private var replies: [Int: CheckedContinuation<VitalsSnapshot, Never>] = [:]
 
-    func read(resetSensors: Bool) async -> VitalsSample {
+    func read(resetSensors: Bool, detailed: Bool) async -> VitalsSample {
         let index = requests.count
         let date = Date.now
-        requests.append(Request(resetSensors: resetSensors))
+        requests.append(Request(resetSensors: resetSensors, detailed: detailed))
         let snapshot = await withCheckedContinuation { replies[index] = $0 }
         return VitalsSample(snapshot: snapshot, date: date)
     }
@@ -54,6 +55,8 @@ struct VitalsStoreTests {
             Issue.record("The opening sample did not start")
             return
         }
+        // The full sensor list and fresh storage are only requested while the panel is open.
+        #expect(await sampler.requests.first?.detailed == true)
         await sampler.complete(0, with: snapshot())
         guard await waitFor({ await sampler.requests.count == 2 }) else {
             Issue.record("The CPU follow-up did not start")
@@ -69,7 +72,7 @@ struct VitalsStoreTests {
         #expect(store.cards.isEmpty)
         if await waitFor({ await sampler.requests.count == 3 }) {
             let close = await sampler.requests.last
-            #expect(close == ControlledSampler.Request(resetSensors: false))
+            #expect(close == ControlledSampler.Request(resetSensors: false, detailed: false))
             await sampler.complete(2, with: snapshot())
         } else {
             Issue.record("The closed sample did not start")
