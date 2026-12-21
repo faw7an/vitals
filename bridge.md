@@ -51,7 +51,7 @@ Manual, report each as pass / fail / not exercised:
 ## Git & Remote State
 - **Workflow (user decision):** all work happens on `dev`. When a piece of work is complete and verified, fast-forward `main` to `dev`; that push is what cuts a release. Never commit directly to `main`.
 - **Remote:** `origin` = https://github.com/faw7an/vitals (public). Branches: `dev` (tracks `origin/dev`, current), `main` (tracks `origin/main`).
-- **Last release:** `v1.0.5` (GitHub release + Homebrew cask `faw7an/tap/vitals`, assets re-hosted in `faw7an/homebrew-tap` release `brew-vitals-1.0.5`).
+- **Last release:** `v1.0.7` (GitHub release + Homebrew cask `faw7an/tap/vitals`, assets re-hosted in `faw7an/homebrew-tap` release `brew-vitals-1.0.7`).
 - **Latest commit:** see `git log --oneline -3` (the commit that introduced this section is the newest on `dev`). Uncommitted/staged: none at the time of writing.
 - **Next steps for an executor:**
   1. `git switch dev && git pull --ff-only`
