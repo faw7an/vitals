@@ -40,9 +40,9 @@ Intel Macs are not supported.
 
 | | |
 |---|---|
-| **Menu-bar mode** | Don't want Vitals in the Cmd+Tab switcher? Turn off **Dock icon** in the panel footer. The Dock icon and the Cmd+Tab entry go away together (macOS ties them to each other) and Vitals moves to a menu-bar icon showing the temperature. Right-click it for Quit. |
+| **Menu-bar mode** | Don't want Vitals in the Cmd+Tab switcher? Open **Settings** (the button under the panel) and turn off **Dock icon**. The Dock icon and the Cmd+Tab entry go away together (macOS ties them to each other) and Vitals moves to a menu-bar icon showing the temperature. Right-click it for Quit. |
 | **Dock tile** | Live battery temperature on the icon. It turns amber at 40 °C and red at 45 °C (1 °C hysteresis so it doesn't flicker). |
-| **Heat alerts** | A notification when the Mac gets warm or hot: once per level, never more than every 30 minutes. Switch it off in the panel footer. |
+| **Heat alerts** | A notification when the Mac gets warm or hot: once per level, never more than every 30 minutes. Switch it off in Settings. |
 | **Battery** | Temperature, real *Maximum Capacity* health (the same number as System Settings), cycle count, charge and power state, and a 30-day wear trend. |
 | **CPU** | Load and hottest die. The **Cores** page shows all 8 cores split into Efficiency and Performance, plus every temperature sensor. The **Apps** page shows what is using the CPU. |
 | **Memory** | Used, total, pressure and **swap**, with a graph of both. The **Apps** page shows which apps hold the memory. |
@@ -62,6 +62,10 @@ Intel Macs are not supported.
 <tr>
 <td><img src="docs/images/memory.jpg" alt="Memory and swap history"></td>
 <td><img src="docs/images/storage.jpg" alt="Storage history"></td>
+</tr>
+<tr>
+<td><img src="docs/images/settings.jpg" alt="Settings: launch at login, heat alerts, Dock icon"></td>
+<td></td>
 </tr>
 </table>
 

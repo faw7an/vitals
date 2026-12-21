@@ -1,4 +1,3 @@
-import ServiceManagement
 import SwiftUI
 
 @MainActor
@@ -7,11 +6,21 @@ final class PanelPresentation {
     var selected: DetailMetric?
     /// Page the next opened detail view starts on; always History when a card is tapped.
     var page: DetailPage = .history
+    /// The Settings page replaces the cards (or a detail view) until it is closed.
+    var showsSettings = false
 
     func select(_ metric: DetailMetric?, reduceMotion: Bool) {
         page = .history
         withAnimation(reduceMotion ? .easeInOut(duration: 0.16) : PanelView.spring) {
+            showsSettings = false
             selected = metric
+        }
+    }
+
+    func setSettings(_ shown: Bool, reduceMotion: Bool) {
+        withAnimation(reduceMotion ? .easeInOut(duration: 0.16) : PanelView.spring) {
+            if shown { selected = nil }
+            showsSettings = shown
         }
     }
 }
@@ -46,7 +55,13 @@ struct PanelView: View {
         VStack(spacing: 12) {
             PanelHeader(store: store, dismiss: dismiss)
             ZStack {
-                if let selected = presentation.selected {
+                if presentation.showsSettings {
+                    SettingsView {
+                        presentation.setSettings(false, reduceMotion: reduceMotion)
+                    }
+                    .glassEffect(.regular.tint(.white.opacity(0.06)), in: .rect(cornerRadius: 18))
+                    .transition(.opacity)
+                } else if let selected = presentation.selected {
                     DetailView(metric: selected, store: store, page: presentation.page) {
                         presentation.select(nil, reduceMotion: reduceMotion)
                     }
@@ -76,7 +91,9 @@ struct PanelView: View {
             if store.cards.contains(.storage) {
                 card(.storage) { StorageStrip(storage: store.storage) }
             }
-            LoginFooter()
+            SettingsButton(isOn: presentation.showsSettings) {
+                presentation.setSettings(!presentation.showsSettings, reduceMotion: reduceMotion)
+            }
         }
         .padding(15)
         .background {
@@ -175,57 +192,25 @@ private struct PanelHeader: View {
     }
 }
 
-private struct LoginFooter: View {
-    @State private var status = SMAppService.mainApp.status
-    @State private var failure: String?
-    @AppStorage(HeatNotifier.defaultsKey) private var heatAlerts = true
-    @AppStorage(PresentationMode.defaultsKey) private var showInDock = true
+private struct SettingsButton: View {
+    let isOn: Bool
+    let action: () -> Void
+    @State private var hovering = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 14) {
-                Toggle("Launch at login", isOn: Binding(
-                    get: { status == .enabled },
-                    // A closure literal, not `update`: Xcode 26.6's compiler crashes on the method-reference thunk.
-                    set: { enabled in update(enabled) }
-                ))
-                .toggleStyle(.switch)
-                .controlSize(.small)
-                Toggle("Heat alerts", isOn: $heatAlerts)
-                    .toggleStyle(.switch)
-                    .controlSize(.small)
-                Toggle("Dock icon", isOn: $showInDock)
-                    .toggleStyle(.switch)
-                    .controlSize(.small)
-                    .help("Off: Vitals leaves the Dock and the Cmd+Tab switcher and lives in the menu bar")
-            }
-            if status == .requiresApproval {
-                Button("Open Login Items Settings", action: SMAppService.openSystemSettingsLoginItems)
-                    .buttonStyle(.link)
-            }
-            if let failure {
-                Text(failure)
-                    .foregroundStyle(.orange)
-                    .lineLimit(2)
-            }
+        Button(action: action) {
+            Label(isOn ? "Done" : "Settings", systemImage: isOn ? "checkmark" : "gearshape")
+                .font(.system(size: 12, weight: .medium))
+                .foregroundStyle(.white.opacity(hovering ? 1 : 0.78))
+                .padding(.horizontal, 14)
+                .frame(height: 26)
+                .background(.white.opacity(hovering ? 0.12 : 0.06), in: .capsule)
+                .contentShape(.capsule)
         }
-        .font(.caption)
-        .padding(.horizontal, 5)
-        .padding(.top, 2)
-        .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didActivateApplicationNotification)) { _ in
-            status = SMAppService.mainApp.status
-        }
-    }
-
-    private func update(_ enabled: Bool) {
-        let service = SMAppService.mainApp
-        failure = nil
-        do {
-            if enabled { try service.register() } else { try service.unregister() }
-        } catch {
-            failure = error.localizedDescription
-        }
-        status = service.status
+        .buttonStyle(.plain)
+        .onHover { hovering = $0 }
+        .animation(.easeOut(duration: 0.15), value: hovering)
+        .accessibilityLabel(isOn ? "Close settings" : "Open settings")
     }
 }
 

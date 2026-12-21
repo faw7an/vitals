@@ -69,7 +69,9 @@ final class PanelController: NSObject, NSWindowDelegate {
     }
 
     private func escape() {
-        if presentation.selected != nil {
+        if presentation.showsSettings {
+            presentation.setSettings(false, reduceMotion: NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)
+        } else if presentation.selected != nil {
             presentation.select(nil, reduceMotion: NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)
         } else {
             dismiss()
@@ -115,6 +117,7 @@ final class PanelController: NSObject, NSWindowDelegate {
         recordActivation(NSWorkspace.shared.frontmostApplication)
         focusTarget = previousApp
         presentation.selected = nil
+        presentation.showsSettings = false
 
         let panel = VitalsPanel(contentRect: position, styleMask: [.borderless, .nonactivatingPanel],
                                 backing: .buffered, defer: false)
