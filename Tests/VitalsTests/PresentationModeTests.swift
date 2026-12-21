@@ -18,3 +18,17 @@ struct PresentationModeTests {
         #expect(!PresentationMode.showsDockIcon)
     }
 }
+
+@MainActor
+struct SettingsPresentationTests {
+    @Test func settingsReplacesADetailViewAndSelectingACardClosesSettings() {
+        let presentation = PanelPresentation()
+        presentation.select(.cpu, reduceMotion: true)
+        presentation.setSettings(true, reduceMotion: true)
+        #expect(presentation.showsSettings && presentation.selected == nil)
+        presentation.select(.memory, reduceMotion: true)
+        #expect(!presentation.showsSettings && presentation.selected == .memory)
+        presentation.setSettings(false, reduceMotion: true)
+        #expect(!presentation.showsSettings)
+    }
+}
