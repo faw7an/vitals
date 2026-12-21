@@ -133,6 +133,7 @@ struct DetailView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             header
+            if metric.pages.count > 1 { pagePicker }
             MetricValue(value: currentValue, suffix: currentUnit)
             if showsCores {
                 CPUCoresView(cpu: store.cpu)
@@ -185,6 +186,22 @@ struct DetailView: View {
         }
     }
 
+    /// History / Cores / Apps on a row of its own: sharing the header row with the back button and the
+    /// range picker left no slack, and the controls ran into each other.
+    private var pagePicker: some View {
+        HStack {
+            Picker("Page", selection: $page) {
+                ForEach(metric.pages) { Text($0.rawValue).tag($0) }
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .controlSize(.small)
+            .fixedSize()
+            Spacer(minLength: 0)
+        }
+        .padding(.bottom, 2)
+    }
+
     private var header: some View {
         HStack(spacing: 10) {
             Button(action: back) {
@@ -198,15 +215,6 @@ struct DetailView: View {
             .buttonStyle(.plain)
             .layoutPriority(1)
             .accessibilityLabel("Back from \(metric.rawValue) to vitals")
-            if metric.pages.count > 1 {
-                Picker("Page", selection: $page) {
-                    ForEach(metric.pages) { Text($0.rawValue).tag($0) }
-                }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                .controlSize(.small)
-                .frame(width: CGFloat(metric.pages.count) * 46)
-            }
             Spacer()
             if showsHistory {
                 Picker("Time range", selection: Binding(
@@ -221,7 +229,7 @@ struct DetailView: View {
                 .pickerStyle(.segmented)
                 .labelsHidden()
                 .controlSize(.small)
-                .frame(width: metric.pages.count > 1 ? 146 : 158)
+                .frame(width: 158)
             }
         }
     }
